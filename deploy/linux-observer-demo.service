@@ -1,0 +1,18 @@
+[Unit]
+Description=Demo HTTP API for Linux Observer
+After=network.target
+
+[Service]
+Type=simple
+User=observer
+Group=observer
+WorkingDirectory=/opt/linux-observer
+ExecStart=/opt/linux-observer/.venv/bin/python /opt/linux-observer/examples/demo_service.py
+Restart=no
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

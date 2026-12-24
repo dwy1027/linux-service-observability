@@ -1,0 +1,15 @@
+services:
+  observer:
+    build: .
+    ports: ["127.0.0.1:8080:8080"]
+    volumes: ["incidents:/data"]
+    depends_on: [demo]
+  demo:
+    build: .
+    command: ["python", "examples/demo_service.py", "--host", "0.0.0.0"]
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    ports: ["127.0.0.1:9090:9090"]
+    volumes: ["./deploy/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+volumes:
+  incidents:

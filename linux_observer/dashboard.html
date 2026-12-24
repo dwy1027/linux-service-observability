@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linux Observer | Service reliability lab</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1524;--card:#15253a;--ink:#e7f2ff;--muted:#9db6ce;--line:#29415a;--green:#6ee7b7;--red:#fda4af;--blue:#77b6fc}
+*{box-sizing:border-box}body{max-width:1060px;margin:0 auto;padding:32px 20px;font:15px system-ui,sans-serif;background:var(--bg);color:var(--ink)}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:30px;margin:0}h2{font-size:18px;margin:29px 0 12px}.muted{color:var(--muted)}.badge{background:#1b3652;border:1px solid var(--line);border-radius:20px;padding:8px 13px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:17px}.value{font-size:32px;font-weight:650;margin:10px 0}.meter{height:6px;border-radius:4px;background:var(--line);overflow:hidden}.meter span{display:block;height:100%;background:var(--blue)}.good{color:var(--green)}.bad{color:var(--red)}table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:10px;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{color:var(--muted)}.scroll{overflow:auto}.small{font-size:13px}
+</style>
+<body><header><div><div class="muted small">SYSTEM OBSERVABILITY / LAB</div><h1>Linux Observer</h1></div><div id="updated" class="badge muted" role="status">Waiting for sample</div></header>
+<h2>Host resources</h2><div class="grid" id="host"></div>
+<h2>Service health</h2><div class="grid" id="services"></div>
+<h2>Incident history</h2><div class="card scroll"><table><thead><tr><th>Rule</th><th>Status</th><th>Opened (UTC)</th><th>Resolved (UTC)</th><th>Evidence</th></tr></thead><tbody id="incidents"></tbody></table><p id="empty" class="muted"></p></div>
+<p class="muted small">Read-only local dashboard. API: /api/status · /api/incidents · /metrics</p>
+<script>
+const $=id=>document.getElementById(id);
+function el(tag,text,cls){const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node;}
+function card(container,title,value,detail,cls,pct){const c=el('div','','card');c.append(el('div',title,'muted'),el('div',value,'value '+(cls||'')),el('div',detail,'small muted'));if(Number.isFinite(pct)){const bar=el('div','','meter');const fill=el('span','');fill.style.width=Math.max(0,Math.min(100,pct))+'%';bar.append(fill);c.append(bar);}container.append(c);}
+async function read(path){const r=await fetch(path,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return r.json();}
+async function refresh(){try{const [state,incidents]=await Promise.all([read('/api/status'),read('/api/incidents')]);
+$('updated').textContent='Sample: '+new Date(state.sampled_at).toLocaleTimeString();$('host').replaceChildren();$('services').replaceChildren();$('incidents').replaceChildren();
+for(const [key,value] of Object.entries(state.host)){const title=key.replace('_percent','').toUpperCase();card($('host'),title,value===null?'—':value.toFixed(1)+'%',state.collection_errors[key]||'Linux host sample','',value);}
+for(const [name,result] of Object.entries(state.services)){card($('services'),name,result.ok?'UP':'DOWN',result.error||'HTTP '+result.status+' · '+result.latency_ms+' ms',result.ok?'good':'bad');}
+if(!Object.keys(state.services).length)$('services').append(el('p','No services configured','muted'));
+$('empty').textContent=incidents.length?'':'No incidents recorded.';
+for(const incident of incidents){const row=document.createElement('tr');row.append(el('td',incident.rule),el('td',incident.resolved_at?'Resolved':'Open',incident.resolved_at?'good':'bad'),el('td',incident.opened_at),el('td',incident.resolved_at||'—'),el('td',incident.detail));$('incidents').append(row);}
+}catch(error){$('updated').textContent='Could not refresh: '+error.message+' (previous data may be stale)';}finally{setTimeout(refresh,2000);}}
+refresh();
+</script></body></html>

@@ -1,0 +1,21 @@
+[Unit]
+Description=Linux Observer monitoring and incident lab
+After=network.target
+
+[Service]
+Type=simple
+User=observer
+Group=observer
+WorkingDirectory=/opt/linux-observer
+ExecStart=/opt/linux-observer/.venv/bin/python -m linux_observer.server --config /opt/linux-observer/examples/config.json --database /var/lib/linux-observer/incidents.db
+Restart=on-failure
+RestartSec=3
+StateDirectory=linux-observer
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/linux-observer
+
+[Install]
+WantedBy=multi-user.target
